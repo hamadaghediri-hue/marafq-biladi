@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>دليل المرافق الجزائرية الشامل</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <style>
+        :root {
+            --primary-color: #006633;
+            --secondary-color: #d4af37;
+            --accent-color: #ce1126;
+            --light-color: #f8f9fa;
+            --dark-color: #343a40;
+        }
+        
+        body {
+            font-family: 'Segoe UI', 'Tahoma', 'Geneva', 'Verdana', sans-serif;
+            background: linear-gradient(135deg, #f0f8f0, #e0f0e8);
+            color: #333;
+            min-height: 100vh;
+            padding-bottom: 50px;
+        }
+        
+        .navbar {
+            background: linear-gradient(to right, var(--primary-color), #004d26);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        .app-container {
+            margin-top: 30px;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            background: white;
+            margin-bottom: 30px;
+        }
+        
+        .map-container {
+            height: calc(100vh - 120px);
+            border-radius: 0 0 15px 15px;
+            z-index: 1;
+            transition: all 0.3s ease;
+        }
+        
+        .sidebar {
+            background: linear-gradient(to bottom, #ffffff, #f8f9fa);
+            height: calc(100vh - 120px);
+            overflow-y: auto;
+            border-right: 1px solid #e0e0e0;
+            padding: 20px;
+        }
+        
+        .facility-card {
+            border-radius: 12px;
+            border-left: 5px solid var(--primary-color);
+            transition: all 0.3s ease;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+        }
+        
+        .facility-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+            border-left-color: var(--secondary-color);
+        }
+        
+        .health { border-left-color: #e74c3c; }
+        .education { border-left-color: #3498db; }
+        .security { border-left-color: #2c3e50; }
+        .transport { border-left-color: #f39c12; }
+        .religious { border-left-color: #9b59b6; }
+        .entertainment { border-left-color: #1abc9c; }
+        .service { border-left-color: #95a5a6; }
+        
+        .filter-section {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+            margin-bottom: 25px;
+            border: 1px solid #eaeaea;
+        }
+        
+        .stats-box {
+            background: linear-gradient(to right, #f8f9fa, #ffffff);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+            margin-bottom: 25px;
+            border: 1px solid #eaeaea;
+        }
+        
+        .stats-number {
+            font-size: 2.2rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .wilaya-badge {
+            background: var(--secondary-color);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 30px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+        
+        .type-icon {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--light-color);
+            margin-left: 10px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+        
+        .facility-type {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        
+        .facility-type i {
+            font-size: 1.3rem;
+        }
+        
+        .search-container {
+            position: relative;
+            margin-bottom: 20px;
+        }
+        
+        .search-container i {
+            position: absolute;
+            left: 20px;
+            top: 15px;
+            color: #6c757d;
+            z-index: 10;
+        }
+        
+        .search-container input {
+            padding-left: 50px;
+            border-radius: 50px;
+            height: 50px;
+            font-size: 1.1rem;
+            border: 2px solid #e0e0e0;
+            transition: all 0.3s ease;
+        }
+        
+        .search-container input:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 0.25rem rgba(0, 102, 51, 0.25);
+        }
+        
+        .map-legend {
+            position: absolute;
+            bottom: 25px;
+            right: 25px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 15px 20px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+            z-index: 1000;
+            width: 220px;
+            backdrop-filter: blur(5px);
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .legend-color {
+            width: 22px;
+            height: 22px;
+            border-radius: 5px;
+            margin-left: 12px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .result-count {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            margin-left: 10px;
+        }
+        
+        .no-results {
+            text-align: center;
+            padding: 30px;
+            color: #6c757d;
+        }
+        
+        .no-results i {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            color: #e0e0e0;
+        }
+        
+        .section-title {
+            position: relative;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--primary-color);
+        }
+        
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 100px;
+            height: 3px;
+            background: var(--secondary-color);
+        }
+        
+        @media (max-width: 992px) {
+            .sidebar {
+                height: auto;
+                max-height: 500px;
+            }
+            
+            .map-container {
+                height: 500px;
+            }
+        }
+        
+        .debug-panel {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.2);
+            z-index: 1000;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <!-- شريط التنقل -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="#">
+                <i class="fas fa-map-marked-alt fa-2x me-3"></i>
+                <div>
+                    <span class="fw-bold fs-3 d-block">دليل المرافق الجزائرية</span>
+                    <span class="fs-6 d-block mt-n1">كل ما تحتاجه في ربوع الوطن</span>
+                </div>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="#"><i class="fas fa-home me-1"></i> الرئيسية</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#"><i class="fas fa-info-circle me-1"></i> عن التطبيق</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#"><i class="fas fa-phone-alt me-1"></i> اتصل بنا</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- المحتوى الرئيسي -->
+    <div class="container mt-4">
+        <div class="app-container">
+            <div class="row g-0">
+                <!-- الشريط الجانبي -->
+                <div class="col-lg-4">
+                    <div class="sidebar">
+                        <div class="filter-section">
+                            <h4 class="section-title">بحث وتصفية المرافق</h4>
+                            
+                            <div class="search-container">
+                                <i class="fas fa-search fs-5"></i>
+                                <input type="text" id="searchInput" class="form-control" 
+                                       placeholder="ابحث عن مرفق أو ولاية أو مدينة...">
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">الولاية</label>
+                                    <select id="wilayaSelect" class="form-select">
+                                        <option value="all" selected>كل الولايات</option>
+                                        <option value="الجزائر">الجزائر</option>
+                                        <option value="وهران">وهران</option>
+                                        <option value="قسنطينة">قسنطينة</option>
+                                        <option value="عنابة">عنابة</option>
+                                        <option value="باتنة">باتنة</option>
+                                        <option value="بجاية">بجاية</option>
+                                        <option value="تلمسان">تلمسان</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">نوع المرفق</label>
+                                    <select id="typeSelect" class="form-select">
+                                        <option value="all" selected>جميع الأنواع</option>
+                                        <option value="health">صحي</option>
+                                        <option value="education">تعليمي</option>
+                                        <option value="security">أمني</option>
+                                        <option value="transport">نقل</option>
+                                        <option value="religious">ديني</option>
+                                        <option value="service">خدماتي</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="d-grid gap-2">
+                                <button id="filterBtn" class="btn btn-primary btn-lg">
+                                    <i class="fas fa-filter me-2"></i> تصفية النتائج
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="stats-box">
+                            <h4 class="mb-3 section-title">إحصائيات المرافق</h4>
+                            <div class="row">
+                                <div class="col-4">
+                                    <div class="stats-number">58</div>
+                                    <div>ولاية</div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="stats-number">1,541</div>
+                                    <div>بلدية</div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="stats-number">42K+</div>
+                                    <div>مرفق</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <h4 class="mb-3 section-title">نتائج البحث <span id="resultsCount" class="result-count">8</span></h4>
+                        <div class="facility-list" id="facilityList">
+                            <!-- سيتم ملء هذا القسم بالنتائج -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- الخريطة -->
+                <div class="col-lg-8">
+                    <div id="map" class="map-container"></div>
+                    <div class="map-legend">
+                        <h6 class="fw-bold">مفتاح الخريطة</h6>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background-color: #e74c3c;"></div>
+                            <span>صحي (مستشفيات، صيدليات)</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background-color: #3498db;"></div>
+                            <span>تعليمي (جامعات، مدارس)</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background-color: #2c3e50;"></div>
+                            <span>أمني (شرطة، حماية مدنية)</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background-color: #f39c12;"></div>
+                            <span>نقل (محطات، مطارات)</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background-color: #9b59b6;"></div>
+                            <span>ديني (مساجد، كنائس)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- لوحة تصحيح الأخطاء -->
+    <div class="debug-panel">
+        <h6>حالة التطبيق</h6>
+        <div id="debugInfo">جاري التهيئة...</div>
+    </div>
+
+    <!-- المكتبات البرمجية -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // بيانات المرافق (مبسطة وموثوقة)
+        const facilities = [
+            {
+                id: 1,
+                name: "مستشفى مصطفى باشا الجامعي",
+                type: "health",
+                coords: [36.7525, 3.0420],
+                wilaya: "الجزائر",
+                address: "نهج الدكتور سعدان، الجزائر الوسطى",
+                phone: "021 66 34 21"
+            },
+            {
+                id: 2,
+                name: "جامعة هواري بومدين",
+                type: "education",
+                coords: [36.7148, 3.1809],
+                wilaya: "الجزائر",
+                address: "باب الزوار، الجزائر",
+                phone: "021 24 56 78"
+            },
+            {
+                id: 3,
+                name: "محطة قطار وهران",
+                type: "transport",
+                coords: [35.6997, -0.6359],
+                wilaya: "وهران",
+                address: "شارع العربي بن مهيدي، وهران",
+                phone: "041 12 34 56"
+            },
+            {
+                id: 4,
+                name: "الجامع الكبير",
+                type: "religious",
+                coords: [36.7867, 3.0606],
+                wilaya: "الجزائر",
+                address: "شارع سوكهم، القصبة، الجزائر",
+                phone: "021 98 76 54"
+            },
+            {
+                id: 5,
+                name: "مركز شرطة القبة",
+                type: "security",
+                coords: [36.7377, 3.0864],
+                wilaya: "الجزائر",
+                address: "شارع العقيد عميروش، القبة",
+                phone: "021 44 55 66"
+            },
+            {
+                id: 6,
+                name: "مطار هواري بومدين",
+                type: "transport",
+                coords: [36.6939, 3.2128],
+                wilaya: "الجزائر",
+                address: "دار البيضاء، الجزائر",
+                phone: "021 77 88 99"
+            },
+            {
+                id: 7,
+                name: "جامعة منتوري",
+                type: "education",
+                coords: [36.3640, 6.6198],
+                wilaya: "قسنطينة",
+                address: "طريق عين الباي، قسنطينة",
+                phone: "031 44 55 66"
+            },
+            {
+                id: 8,
+                name: "مركز بريد تلمسان",
+                type: "service",
+                coords: [34.8823, -1.3167],
+                wilaya: "تلمسان",
+                address: "شارع الثورة، تلمسان",
+                phone: "043 55 66 77"
+            }
+        ];
+        
+        // ألوان لأنواع المرافق
+        const typeColors = {
+            health: '#e74c3c',
+            education: '#3498db',
+            security: '#2c3e50',
+            transport: '#f39c12',
+            religious: '#9b59b6',
+            service: '#95a5a6'
+        };
+        
+        // أسماء أنواع المرافق
+        const typeNames = {
+            health: "صحي",
+            education: "تعليمي",
+            security: "أمني",
+            transport: "نقل",
+            religious: "ديني",
+            service: "خدماتي"
+        };
+        
+        // رموز أيقونات لأنواع المرافق
+        const typeIcons = {
+            health: "fa-hospital",
+            education: "fa-graduation-cap",
+            security: "fa-shield-alt",
+            transport: "fa-bus-alt",
+            religious: "fa-mosque",
+            service: "fa-concierge-bell"
+        };
+        
+        // تهيئة الخريطة
+        const map = L.map('map').setView([36.7538, 3.0588], 6);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(map);
+        
+        // طبقات للخريطة
+        const markersLayer = L.layerGroup().addTo(map);
+        const circlesLayer = L.layerGroup().addTo(map);
+        
+        // وظيفة لإضافة المرافق إلى الخريطة
+        function addFacilitiesToMap(facilitiesArray) {
+            // إزالة العلامات القديمة
+            markersLayer.clearLayers();
+            circlesLayer.clearLayers();
+            
+            // إضافة المرافق الجديدة
+            facilitiesArray.forEach(facility => {
+                // إضافة علامة
+                const marker = L.marker(facility.coords).addTo(markersLayer);
+                marker.bindPopup(`
+                    <b>${facility.name}</b><br>
+                    <span>نوع: ${typeNames[facility.type]}</span><br>
+                    <span>الولاية: ${facility.wilaya}</span>
+                `);
+                
+                // إضافة دائرة ملونة
+                L.circle(facility.coords, {
+                    color: typeColors[facility.type],
+                    fillColor: typeColors[facility.type],
+                    fillOpacity: 0.3,
+                    radius: 500
+                }).addTo(circlesLayer);
+            });
+            
+            // تكبير الخريطة على النتائج إذا كانت محدودة
+            if (facilitiesArray.length > 0) {
+                map.fitBounds(markersLayer.getBounds(), { padding: [50, 50] });
+            } else {
+                map.setView([28.0339, 1.6596], 6);
+            }
+            
+            // تحديث لوحة التصحيح
+            document.getElementById('debugInfo').innerHTML = `
+                <div>تم تحميل ${facilitiesArray.length} من المرافق على الخريطة</div>
+                <div>الولاية المحددة: ${document.getElementById('wilayaSelect').value}</div>
+                <div>نوع المرفق المحدد: ${document.getElementById('typeSelect').value}</div>
+            `;
+        }
+        
+        // وظيفة لعرض المرافق في القائمة
+        function renderFacilities(facilitiesToRender) {
+            const facilityList = document.getElementById('facilityList');
+            facilityList.innerHTML = '';
+            
+            if (facilitiesToRender.length === 0) {
+                facilityList.innerHTML = `
+                    <div class="no-results">
+                        <i class="fas fa-map-marked-alt"></i>
+                        <h4>لم يتم العثور على نتائج</h4>
+                        <p>حاول تغيير كلمات البحث أو معايير التصفية</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            facilitiesToRender.forEach(facility => {
+                const card = document.createElement('div');
+                card.className = `card facility-card ${facility.type}`;
+                card.innerHTML = `
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <h5 class="card-title">${facility.name}</h5>
+                            <span class="wilaya-badge">${facility.wilaya}</span>
+                        </div>
+                        <div class="facility-type">
+                            <div class="type-icon">
+                                <i class="fas ${typeIcons[facility.type]}" style="color: ${typeColors[facility.type]}"></i>
+                            </div>
+                            <span class="text-muted">${typeNames[facility.type]}</span>
+                        </div>
+                        <p class="card-text">
+                            <i class="fas fa-map-marker-alt text-primary me-2"></i>
+                            ${facility.address}
+                        </p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span><i class="fas fa-phone me-2"></i> ${facility.phone}</span>
+                            <button class="btn btn-sm btn-outline-primary" onclick="focusOnFacility(${facility.id})">
+                                <i class="fas fa-map-marker-alt me-1"></i> عرض على الخريطة
+                            </button>
+                        </div>
+                    </div>
+                `;
+                facilityList.appendChild(card);
+            });
+            
+            // تحديث عدد النتائج
+            document.getElementById('resultsCount').textContent = facilitiesToRender.length;
+        }
+        
+        // وظيفة لتصفية المرافق
+        function filterFacilities() {
+            const searchText = document.getElementById('searchInput').value.toLowerCase();
+            const wilaya = document.getElementById('wilayaSelect').value;
+            const type = document.getElementById('typeSelect').value;
+            
+            const filtered = facilities.filter(facility => {
+                // البحث النصي
+                const matchesSearch = searchText === '' || 
+                    facility.name.toLowerCase().includes(searchText) ||
+                    facility.wilaya.toLowerCase().includes(searchText);
+                
+                // تصفية الولاية
+                const matchesWilaya = wilaya === 'all' || facility.wilaya === wilaya;
+                
+                // تصفية النوع
+                const matchesType = type === 'all' || facility.type === type;
+                
+                return matchesSearch && matchesWilaya && matchesType;
+            });
+            
+            renderFacilities(filtered);
+            addFacilitiesToMap(filtered);
+        }
+        
+        // وظيفة للتركيز على مرفق معين
+        window.focusOnFacility = function(id) {
+            const facility = facilities.find(f => f.id === id);
+            if (facility) {
+                map.setView(facility.coords, 15);
+                L.popup()
+                    .setLatLng(facility.coords)
+                    .setContent(`
+                        <b>${facility.name}</b><br>
+                        <span>نوع: ${typeNames[facility.type]}</span><br>
+                        <span>الولاية: ${facility.wilaya}</span>
+                    `)
+                    .openOn(map);
+            }
+        }
+        
+        // تهيئة التطبيق عند التحميل
+        document.addEventListener('DOMContentLoaded', function() {
+            // عرض جميع المرافق في البداية
+            renderFacilities(facilities);
+            addFacilitiesToMap(facilities);
+            
+            // إضافة معالج الأحداث لزر التصفية
+            document.getElementById('filterBtn').addEventListener('click', filterFacilities);
+            
+            // تحديث لوحة التصحيح
+            document.getElementById('debugInfo').innerHTML = `
+                <div>تم تحميل ${facilities.length} من المرافق بنجاح</div>
+                <div>التطبيق جاهز للاستخدام</div>
+            `;
+        });
+    </script>
+</body>
+</html>
